@@ -20,6 +20,7 @@ def run_schema_pipeline(schema: Dict[str, Any], ocr_text: str, image: Any) -> Di
     import json
     lines = []
     full_text = ocr_text
+    print("Ocr Text in Schema Engine:", ocr_text)
     
     try:
         data = json.loads(ocr_text)

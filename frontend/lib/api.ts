@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://10.11.200.99:8002/api/v1';
-const PIPELINE_URL = process.env.NEXT_PUBLIC_PIPELINE_URL || 'http://10.11.200.99:8001';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8100/api/v1';
+const PIPELINE_URL = process.env.NEXT_PUBLIC_PIPELINE_URL || 'http://localhost:8101';
 
 export const api = axios.create({
   baseURL: API_URL,

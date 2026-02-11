@@ -13,13 +13,18 @@ app = FastAPI(
 if settings.BACKEND_CORS_ORIGINS:
     origins_list = [str(origin).rstrip("/") for origin in settings.BACKEND_CORS_ORIGINS]
     print(f"Allowed Origins: {origins_list}")
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=origins_list,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+else:
+    # Default to allow all origins in development
+    origins_list = ["*"]
+    print(f"Development mode: Allowing all origins")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(ocr.router, prefix="/api/v1/ocr", tags=["ocr"])
 app.include_router(models.router, prefix="/api/v1/models", tags=["models"])
