@@ -3,7 +3,7 @@ import logging
 import cv2
 import numpy as np
 import time
-from ..preprocess.normalize import normalize
+from ..preprocess.normalize import OptimizedOCRPreprocessor, normalize
 from ..preprocess.multiview import generate_views
 from ..ocr.vllm_client import call_vllm
 from ..postprocess.consensus import consensus
@@ -23,6 +23,11 @@ async def process_image_core(image_bytes: bytes, mode: str = "text", schema: dic
     
     # 1. Preprocess
     t0 = time.time()
+    preprocessor = OptimizedOCRPreprocessor( config={
+        'output_mode': 'color',
+        'sharpen_amount': 0.3,  # Much gentler than before
+    },)
+    preprocessor.preprocess(image_bytes, save_intermediate=False)  # We can expand this class later for more complex logic
     image = normalize(image_bytes)
     t1 = time.time()
     logger.info(f"[{job_id}] [Timing] Preprocessing: {(t1-t0)*1000:.2f}ms")
@@ -59,14 +64,16 @@ async def process_image_core(image_bytes: bytes, mode: str = "text", schema: dic
     t3_start = time.time()
     results = await asyncio.gather(*ocr_tasks)
     t3_end = time.time()
-    logger.info(f"[{job_id}] [Timing] Parallel OCR (5 Views): {(t3_end-t3_start)*1000:.2f}ms")
+    ocr_time = (t3_end - t3_start) * 1000
+    logger.info(f"[{job_id}] [Timing] Parallel OCR (5 Views): {ocr_time:.2f}ms")
     
     ocr_outputs = [r for r in results if r is not None]
     
     # 4. Consensus
     merged = consensus(ocr_outputs)
     t4 = time.time()
-    logger.info(f"[{job_id}] [Timing] Consensus: {(t4-t3_end)*1000:.2f}ms")
+    consensus_time = (t4 - t3_end) * 1000
+    logger.info(f"[{job_id}] [Timing] Consensus: {consensus_time:.2f}ms")
     
     # 5. Postprocess
     if mode == "text":
@@ -164,10 +171,12 @@ async def process_image_core(image_bytes: bytes, mode: str = "text", schema: dic
             logger.error(f"[{job_id}] Qwen Judge failed: {e}")
         
         t_judge_end = time.time()
-        logger.info(f"[{job_id}] [Timing] Judge Verification: {(t_judge_end-t_judge_start)*1000:.2f}ms")
+        judge_time = (t_judge_end - t_judge_start) * 1000
+        logger.info(f"[{job_id}] [Timing] Judge Verification: {judge_time:.2f}ms")
         
     end_time = time.time()
-    logger.info(f"[{job_id}] [Timing] Total Pipeline Duration: {(end_time-start_time)*1000:.2f}ms")
+    total_pipeline_time = (end_time - start_time) * 1000
+    logger.info(f"[{job_id}] [Timing] Total Pipeline Duration: {total_pipeline_time:.2f}ms")
     return final_result
 
 async def process_job(job: dict):
