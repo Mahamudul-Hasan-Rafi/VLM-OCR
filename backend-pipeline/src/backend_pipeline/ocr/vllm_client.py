@@ -20,6 +20,7 @@ async def call_vllm(
     model_name: str = DEFAULT_MODEL,
     api_url: str = None,
     prompt_text: str = None,
+    temperature: float = 0.0,
 ) -> dict:
     """
     Call the vLLM/Ollama service for OCR.
@@ -59,13 +60,13 @@ async def call_vllm(
                 ],
             }
         ],
-        "max_tokens": 4096,
-        "temperature": 0.0,
+        "max_tokens": 3072,
+        "temperature": temperature,
     }
 
     # Add repetition_penalty only if not using Ollama (or check if Ollama supports it via options)
     # We assume if the URL is OLLAMA_URL, we skip it or be careful.
-    is_ollama = base_url == OLLAMA_URL
+    is_ollama = base_url == current_ollama_url
     if not is_ollama:
         payload["repetition_penalty"] = 1.05
 
